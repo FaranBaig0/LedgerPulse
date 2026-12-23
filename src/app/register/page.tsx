@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TrendingUp, Lock, Mail, Store, Globe, ArrowRight, ShieldCheck, AlertCircle } from "lucide-react";
 import { SUPPORTED_CURRENCIES, SupportedCurrency } from "../../lib/currency";
+import { apiUrl } from "../../lib/api";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -21,7 +22,7 @@ export default function RegisterPage() {
     setError(null);
 
     try {
-      const response = await fetch("http://localhost:4000/api/v1/auth/register", {
+      const response = await fetch(apiUrl("/api/v1/auth/register"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -44,7 +45,7 @@ export default function RegisterPage() {
         setError(json.message || "Failed to create merchant account");
       }
     } catch {
-      setError("Unable to connect to server. Please verify backend is running on port 4000.");
+      setError("Unable to connect to server. Please verify the backend server is reachable.");
     } finally {
       setLoading(false);
     }

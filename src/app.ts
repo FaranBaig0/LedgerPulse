@@ -13,6 +13,7 @@ import { errorHandler } from "./middlewares/error.middleware.js";
 
 const app: Express = express();
 
+app.set("trust proxy", 1);
 app.use(helmet());
 app.use(cors());
 

@@ -18,6 +18,7 @@ import {
   ArrowDownRight,
   Store
 } from "lucide-react";
+import { apiUrl } from "../../../lib/api";
 
 interface Product {
   id: string;
@@ -61,7 +62,7 @@ export default function ProductsPage() {
     setError(null);
     try {
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const response = await fetch("http://localhost:4000/api/v1/products", {
+      const response = await fetch(apiUrl("/api/v1/products"), {
         headers: {
           Authorization: token ? `Bearer ${token}` : ""
         }
@@ -92,7 +93,7 @@ export default function ProductsPage() {
     setIsSyncingShopify(true);
     try {
       const token = localStorage.getItem("token");
-      const response = await fetch("http://localhost:4000/api/v1/products/sync-shopify", {
+      const response = await fetch(apiUrl("/api/v1/products/sync-shopify"), {
         method: "POST",
         headers: {
           Authorization: token ? `Bearer ${token}` : ""
@@ -123,7 +124,7 @@ export default function ProductsPage() {
       const baseCostCents = Math.round(parseFloat(editBaseCost || "0") * 100);
       const packagingCents = Math.round(parseFloat(editPackagingCost || "0") * 100);
 
-      const response = await fetch(`http://localhost:4000/api/v1/products/${editingProduct.id}/cogs`, {
+      const response = await fetch(apiUrl(`/api/v1/products/${editingProduct.id}/cogs`), {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -154,7 +155,7 @@ export default function ProductsPage() {
       const baseCostCents = Math.round(parseFloat(newBaseCost || "0") * 100);
       const packagingCents = Math.round(parseFloat(newPackagingCost || "0") * 100);
 
-      const response = await fetch("http://localhost:4000/api/v1/products", {
+      const response = await fetch(apiUrl("/api/v1/products"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -192,7 +193,7 @@ export default function ProductsPage() {
     setCsvMessage(null);
     try {
       const token = localStorage.getItem("token");
-      const response = await fetch("http://localhost:4000/api/v1/products/bulk-csv", {
+      const response = await fetch(apiUrl("/api/v1/products/bulk-csv"), {
         method: "POST",
         headers: {
           "Content-Type": "text/csv",

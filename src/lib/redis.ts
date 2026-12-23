@@ -1,9 +1,5 @@
-import { Redis } from "ioredis";
+import { Redis, RedisOptions } from "ioredis";
 import { redisConnectionOptions } from "../queues/queue.config.js";
-
-const REDIS_HOST = process.env.REDIS_HOST || "localhost";
-const REDIS_PORT = parseInt(process.env.REDIS_PORT || "6379", 10);
-const REDIS_PASSWORD = process.env.REDIS_PASSWORD || undefined;
 
 let redisClient: Redis | null = null;
 const inMemoryStore = new Map<string, { value: string; expiresAt: number }>();
@@ -11,9 +7,7 @@ const inMemoryStore = new Map<string, { value: string; expiresAt: number }>();
 export function getRedisClient(): Redis {
   if (!redisClient) {
     redisClient = new Redis({
-      host: REDIS_HOST,
-      port: REDIS_PORT,
-      password: REDIS_PASSWORD,
+      ...(redisConnectionOptions as RedisOptions),
       lazyConnect: true,
       maxRetriesPerRequest: 1
     });

@@ -20,6 +20,7 @@ import {
   CheckCircle2,
   ChevronRight
 } from "lucide-react";
+import { apiUrl } from "../../../lib/api";
 
 export type PlanTierKey = "STARTER" | "GROWTH" | "SCALE" | "ENTERPRISE";
 
@@ -137,7 +138,7 @@ export default function BillingPage() {
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
       if (!token) return;
       try {
-        const res = await fetch("http://localhost:4000/api/v1/billing/subscription", {
+        const res = await fetch(apiUrl("/api/v1/billing/subscription"), {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (res.ok) {
@@ -179,7 +180,7 @@ export default function BillingPage() {
     setIsProcessing(true);
     try {
       const token = localStorage.getItem("token");
-      const response = await fetch("http://localhost:4000/api/v1/billing/paddle/checkout", {
+      const response = await fetch(apiUrl("/api/v1/billing/paddle/checkout"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

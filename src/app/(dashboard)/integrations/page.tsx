@@ -21,6 +21,7 @@ import {
   Megaphone,
   BarChart3
 } from "lucide-react";
+import { apiUrl } from "../../../lib/api";
 
 interface ChannelItem {
   id: string;
@@ -97,13 +98,13 @@ function IntegrationsContent() {
 
     try {
       const [chRes, subRes, adRes] = await Promise.all([
-        fetch("http://localhost:4000/api/v1/auth/channels", {
+        fetch(apiUrl("/api/v1/auth/channels"), {
           headers: { Authorization: `Bearer ${token}` }
         }),
-        fetch("http://localhost:4000/api/v1/billing/subscription", {
+        fetch(apiUrl("/api/v1/billing/subscription"), {
           headers: { Authorization: `Bearer ${token}` }
         }),
-        fetch("http://localhost:4000/api/v1/adspend/accounts", {
+        fetch(apiUrl("/api/v1/adspend/accounts"), {
           headers: { Authorization: `Bearer ${token}` }
         })
       ]);
@@ -140,7 +141,7 @@ function IntegrationsContent() {
       setSetupSessionId(setupSessionParam);
       setShowAddAdAccountModal(true);
 
-      fetch(`http://localhost:4000/api/v1/adspend/setup-session/${setupSessionParam}`)
+      fetch(apiUrl(`/api/v1/adspend/setup-session/${setupSessionParam}`))
         .then((res) => res.json())
         .then((json) => {
           if (json.success && json.data?.accounts) {
@@ -159,7 +160,7 @@ function IntegrationsContent() {
     setIsOAuthLoading(true);
     try {
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const res = await fetch("http://localhost:4000/api/v1/adspend/oauth/meta/url", {
+      const res = await fetch(apiUrl("/api/v1/adspend/oauth/meta/url"), {
         headers: { Authorization: `Bearer ${token}` }
       });
       const json = await res.json();
@@ -179,7 +180,7 @@ function IntegrationsContent() {
     setIsOAuthLoading(true);
     try {
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const res = await fetch("http://localhost:4000/api/v1/adspend/oauth/google/url", {
+      const res = await fetch(apiUrl("/api/v1/adspend/oauth/google/url"), {
         headers: { Authorization: `Bearer ${token}` }
       });
       const json = await res.json();
@@ -214,7 +215,7 @@ function IntegrationsContent() {
     }
 
     const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-    window.location.href = `http://localhost:4000/api/v1/auth/shopify?shop=${cleanDomain}&token=${token}`;
+    window.location.href = apiUrl(`/api/v1/auth/shopify?shop=${cleanDomain}&token=${token}`);
   };
 
   const handleEtsyConnect = () => {
@@ -223,7 +224,7 @@ function IntegrationsContent() {
       return;
     }
     const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-    window.location.href = `http://localhost:4000/api/v1/auth/etsy?token=${token}`;
+    window.location.href = apiUrl(`/api/v1/auth/etsy?token=${token}`);
   };
 
   const handleEditOpen = (channel: ChannelItem) => {
@@ -238,7 +239,7 @@ function IntegrationsContent() {
     setIsUpdating(true);
     try {
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const response = await fetch(`http://localhost:4000/api/v1/auth/channels/${editingChannel.id}`, {
+      const response = await fetch(apiUrl(`/api/v1/auth/channels/${editingChannel.id}`), {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -269,7 +270,7 @@ function IntegrationsContent() {
 
     try {
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const response = await fetch(`http://localhost:4000/api/v1/auth/channels/${channelId}`, {
+      const response = await fetch(apiUrl(`/api/v1/auth/channels/${channelId}`), {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${token}`
@@ -291,7 +292,7 @@ function IntegrationsContent() {
     setSyncMessage(null);
     try {
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const response = await fetch("http://localhost:4000/api/v1/products/sync-shopify", {
+      const response = await fetch(apiUrl("/api/v1/products/sync-shopify"), {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -315,7 +316,7 @@ function IntegrationsContent() {
 
     try {
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const response = await fetch("http://localhost:4000/api/v1/adspend/accounts", {
+      const response = await fetch(apiUrl("/api/v1/adspend/accounts"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -351,7 +352,7 @@ function IntegrationsContent() {
 
     try {
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const response = await fetch(`http://localhost:4000/api/v1/adspend/accounts/${id}`, {
+      const response = await fetch(apiUrl(`/api/v1/adspend/accounts/${id}`), {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -371,9 +372,9 @@ function IntegrationsContent() {
     setSyncMessage(null);
     try {
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const endpoint = account.platform === "META" 
-        ? "http://localhost:4000/api/v1/adspend/meta/sync" 
-        : "http://localhost:4000/api/v1/adspend/google/sync";
+      const endpoint = account.platform === "META"
+        ? apiUrl("/api/v1/adspend/meta/sync")
+        : apiUrl("/api/v1/adspend/google/sync");
 
       const bodyData = account.platform === "META"
         ? { adAccountId: account.adAccountId }

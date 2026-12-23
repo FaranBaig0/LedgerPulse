@@ -10,7 +10,7 @@
     "dev:backend": "tsx watch src/index.ts",
     "dev:worker": "tsx watch src/workers/index.ts",
     "build": "next build",
-    "build:backend": "tsc",
+    "build:backend": "tsc -p tsconfig.backend.json",
     "start": "next start",
     "start:backend": "node dist/index.js",
     "prisma:generate": "prisma generate",

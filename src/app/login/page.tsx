@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TrendingUp, Lock, Mail, ArrowRight, ShieldCheck, AlertCircle } from "lucide-react";
+import { apiUrl } from "../../lib/api";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -18,7 +19,7 @@ export default function LoginPage() {
     setError(null);
 
     try {
-      const response = await fetch("http://localhost:4000/api/v1/auth/login", {
+      const response = await fetch(apiUrl("/api/v1/auth/login"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
@@ -43,7 +44,7 @@ export default function LoginPage() {
         setError(json.message || "Invalid email or password");
       }
     } catch {
-      setError("Unable to connect to server. Please verify backend is running on port 4000.");
+      setError("Unable to connect to server. Please verify the backend server is reachable.");
     } finally {
       setLoading(false);
     }

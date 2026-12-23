@@ -19,6 +19,7 @@ import {
   UserPlus
 } from "lucide-react";
 import { SUPPORTED_CURRENCIES, SupportedCurrency } from "../../lib/currency";
+import { apiUrl } from "../../lib/api";
 
 const NAVIGATION_ITEMS = [
   { name: "Executive Analytics", href: "/analytics", icon: LayoutDashboard },
@@ -63,7 +64,7 @@ export default function DashboardLayout({
         }
 
         setIsLoggedIn(true);
-        const response = await fetch("http://localhost:4000/api/v1/auth/me", {
+        const response = await fetch(apiUrl("/api/v1/auth/me"), {
           headers: {
             Authorization: `Bearer ${token}`
           }

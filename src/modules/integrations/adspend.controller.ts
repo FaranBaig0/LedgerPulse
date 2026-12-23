@@ -8,6 +8,9 @@ import { verifyOAuthStateAsync } from "../../lib/oauthState.js";
 import { encryptToken } from "../../lib/encryption.js";
 import { setCacheWithTTL, getCache, deleteCache } from "../../lib/redis.js";
 
+const getFrontendUrl = (): string =>
+  (process.env.FRONTEND_URL || "http://localhost:3000").replace(/\/+$/, "");
+
 export class AdSpendController {
   /**
    * GET /api/v1/adspend/accounts
@@ -67,16 +70,17 @@ export class AdSpendController {
    * OAuth callback for Meta Ads: validates state, exchanges code for long-lived token, fetches ad accounts, stashes setup session in Redis
    */
   static async handleMetaCallback(req: Request, res: Response, next: NextFunction): Promise<void> {
+    const frontendUrl = getFrontendUrl();
     try {
       const { code, state, error: oauthError, error_description } = req.query;
 
       if (oauthError) {
-        res.redirect(`http://localhost:3000/integrations?error=${encodeURIComponent(String(error_description || oauthError))}`);
+        res.redirect(`${frontendUrl}/integrations?error=${encodeURIComponent(String(error_description || oauthError))}`);
         return;
       }
 
       if (!code || !state) {
-        res.redirect("http://localhost:3000/integrations?error=MISSING_CODE_OR_STATE");
+        res.redirect(`${frontendUrl}/integrations?error=MISSING_CODE_OR_STATE`);
         return;
       }
 
@@ -99,10 +103,10 @@ export class AdSpendController {
 
       await setCacheWithTTL(`oauth:setup:${setupSessionId}`, JSON.stringify(setupPayload), 900); // 15 mins TTL
 
-      res.redirect(`http://localhost:3000/integrations?setupSessionId=${setupSessionId}&platform=META`);
+      res.redirect(`${frontendUrl}/integrations?setupSessionId=${setupSessionId}&platform=META`);
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error);
-      res.redirect(`http://localhost:3000/integrations?error=${encodeURIComponent(msg)}`);
+      res.redirect(`${frontendUrl}/integrations?error=${encodeURIComponent(msg)}`);
     }
   }
 
@@ -132,16 +136,17 @@ export class AdSpendController {
    * OAuth callback for Google Ads: validates state, exchanges code for access & refresh tokens, fetches v18 accounts, stashes session in Redis
    */
   static async handleGoogleCallback(req: Request, res: Response, next: NextFunction): Promise<void> {
+    const frontendUrl = getFrontendUrl();
     try {
       const { code, state, error: oauthError } = req.query;
 
       if (oauthError) {
-        res.redirect(`http://localhost:3000/integrations?error=${encodeURIComponent(String(oauthError))}`);
+        res.redirect(`${frontendUrl}/integrations?error=${encodeURIComponent(String(oauthError))}`);
         return;
       }
 
       if (!code || !state) {
-        res.redirect("http://localhost:3000/integrations?error=MISSING_CODE_OR_STATE");
+        res.redirect(`${frontendUrl}/integrations?error=MISSING_CODE_OR_STATE`);
         return;
       }
 
@@ -166,10 +171,10 @@ export class AdSpendController {
 
       await setCacheWithTTL(`oauth:setup:${setupSessionId}`, JSON.stringify(setupPayload), 900); // 15 mins TTL
 
-      res.redirect(`http://localhost:3000/integrations?setupSessionId=${setupSessionId}&platform=GOOGLE`);
+      res.redirect(`${frontendUrl}/integrations?setupSessionId=${setupSessionId}&platform=GOOGLE`);
     } catch (error: unknown) {
       const msg = error instanceof Error ? error.message : String(error);
-      res.redirect(`http://localhost:3000/integrations?error=${encodeURIComponent(msg)}`);
+      res.redirect(`${frontendUrl}/integrations?error=${encodeURIComponent(msg)}`);
     }
   }
 

@@ -17,6 +17,7 @@ import {
   Plus
 } from "lucide-react";
 import { formatCurrency, SupportedCurrency } from "../../../lib/currency";
+import { apiUrl } from "../../../lib/api";
 
 interface DailyMetricPoint {
   date: string;
@@ -64,7 +65,7 @@ export default function AnalyticsDashboardPage() {
   const fetchLiveMetrics = async () => {
     try {
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
-      const response = await fetch("http://localhost:4000/api/v1/analytics/dashboard", {
+      const response = await fetch(apiUrl("/api/v1/analytics/dashboard"), {
         headers: {
           Authorization: token ? `Bearer ${token}` : ""
         }
@@ -94,7 +95,7 @@ export default function AnalyticsDashboardPage() {
     setIsRefreshing(true);
     try {
       const token = localStorage.getItem("token");
-      await fetch("http://localhost:4000/api/v1/analytics/trigger-aggregation", {
+      await fetch(apiUrl("/api/v1/analytics/trigger-aggregation"), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
