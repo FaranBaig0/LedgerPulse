@@ -3,7 +3,8 @@ import { getTenantPrisma, prisma } from "../lib/prisma.js";
 
 export interface PaddleCheckoutResult {
   clientToken: string;
-  environment: string;
+  environment: "sandbox";
+  sandboxMode: true;
   checkoutUrl?: string;
   transactionId?: string;
   priceId?: string;
@@ -53,25 +54,26 @@ const PADDLE_PRICE_MAP: Record<string, { monthlyPriceId: string; annualPriceId: 
 
 export class PaddleBillingService {
   /**
-   * Generates real transaction on Paddle Sandbox API for STARTER, GROWTH, SCALE, or ENTERPRISE
+   * Generates real transaction on Paddle Sandbox API for STARTER, GROWTH, SCALE, or ENTERPRISE.
+   * Strictly sandbox-only — never calls production Paddle endpoints or processes real charges.
    */
   static async createCheckoutSession(
     tenantId: string,
     planTier: string,
     isAnnual: boolean
   ): Promise<PaddleCheckoutResult> {
-    const PADDLE_ENV = process.env.PADDLE_ENV || "sandbox";
-    const PADDLE_CLIENT_TOKEN = process.env.PADDLE_CLIENT_TOKEN || "test_client_token";
+    const PADDLE_CLIENT_TOKEN = process.env.PADDLE_CLIENT_TOKEN || "";
     const PADDLE_API_KEY = process.env.PADDLE_API_KEY;
 
-    const planConfig = PADDLE_PRICE_MAP[planTier] || PADDLE_PRICE_MAP.GROWTH;
+    const normalizedTier = planTier.toUpperCase();
+    const planConfig = PADDLE_PRICE_MAP[normalizedTier] || PADDLE_PRICE_MAP.GROWTH;
     const priceId = isAnnual ? planConfig.annualPriceId : planConfig.monthlyPriceId;
     const amount = isAnnual ? planConfig.annual * 12 : planConfig.monthly;
 
     let checkoutUrl = "";
     let transactionId = "";
 
-    // Call Paddle Sandbox API to create live draft transaction for selected plan
+    // Call Paddle Sandbox API only (never production)
     if (PADDLE_API_KEY) {
       try {
         const res = await fetch("https://sandbox-api.paddle.com/transactions", {
@@ -86,7 +88,11 @@ export class PaddleBillingService {
                 quantity: 1,
                 price_id: priceId
               }
-            ]
+            ],
+            custom_data: {
+              tenantId,
+              planTier: normalizedTier
+            }
           })
         });
 
@@ -94,21 +100,21 @@ export class PaddleBillingService {
           const json = await res.json();
           transactionId = json.data?.id || "";
           checkoutUrl = json.data?.checkout?.url || "";
-          console.log(`[Paddle API] Created live transaction for tier ${planTier}: ${transactionId} (Checkout URL: ${checkoutUrl})`);
+          console.log(`[Paddle Sandbox API] Created draft transaction for tier ${normalizedTier}: ${transactionId}`);
         } else {
-          const errJson = await res.json();
-          console.error(`[Paddle API] Error creating transaction for tier ${planTier}:`, errJson);
+          const errJson = await res.json().catch(() => ({}));
+          console.error(`[Paddle Sandbox API] Error creating transaction for tier ${normalizedTier}:`, errJson);
         }
       } catch (err) {
-        console.error(`[Paddle API] Fetch error for tier ${planTier}:`, err);
+        console.error(`[Paddle Sandbox API] Fetch error for tier ${normalizedTier}:`, err);
       }
     }
 
-    // Persist chosen plan tier in PostgreSQL database for this tenant
+    // Mark trial initiation in PostgreSQL (subscription becomes ACTIVE only on verified webhook)
     try {
       await prisma.tenant.update({
         where: { id: tenantId },
-        data: { planTier: planTier.toUpperCase(), subscriptionStatus: "TRIALING" }
+        data: { planTier: normalizedTier, subscriptionStatus: "TRIALING" }
       });
     } catch (dbErr) {
       console.error("[Paddle DB Error] Failed to update tenant planTier:", dbErr);
@@ -116,14 +122,54 @@ export class PaddleBillingService {
 
     return {
       clientToken: PADDLE_CLIENT_TOKEN,
-      environment: PADDLE_ENV,
+      environment: "sandbox",
+      sandboxMode: true,
       checkoutUrl,
       transactionId,
       priceId,
-      planTier,
+      planTier: normalizedTier,
       amount,
       trialDays: 14
     };
+  }
+
+  /**
+   * Verifies Paddle Billing webhook HMAC-SHA256 signature (`Paddle-Signature: ts=...;h1=...`)
+   * using timing-safe comparison against the raw request body.
+   */
+  static verifyWebhookSignature(
+    rawBody: Buffer | undefined,
+    signatureHeader: string | undefined
+  ): boolean {
+    const secret = process.env.PADDLE_WEBHOOK_SECRET?.trim();
+    if (!secret || !rawBody || !signatureHeader) {
+      return false;
+    }
+
+    const parts = signatureHeader.split(";").reduce<Record<string, string>>((acc, part) => {
+      const idx = part.indexOf("=");
+      if (idx > 0) {
+        acc[part.slice(0, idx).trim()] = part.slice(idx + 1).trim();
+      }
+      return acc;
+    }, {});
+
+    const ts = parts["ts"];
+    const h1 = parts["h1"];
+    if (!ts || !h1) {
+      return false;
+    }
+
+    const signedPayload = `${ts}:${rawBody.toString("utf8")}`;
+    const expectedHex = crypto.createHmac("sha256", secret).update(signedPayload).digest("hex");
+
+    const expectedBuf = Buffer.from(expectedHex, "hex");
+    const receivedBuf = Buffer.from(h1, "hex");
+    if (expectedBuf.length !== receivedBuf.length) {
+      return false;
+    }
+
+    return crypto.timingSafeEqual(expectedBuf, receivedBuf);
   }
 
   /**

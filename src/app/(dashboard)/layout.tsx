@@ -16,7 +16,9 @@ import {
   Check,
   LogOut,
   LogIn,
-  UserPlus
+  UserPlus,
+  Menu,
+  X
 } from "lucide-react";
 import { SUPPORTED_CURRENCIES, SupportedCurrency } from "../../lib/currency";
 import { apiUrl } from "../../lib/api";
@@ -44,6 +46,7 @@ export default function DashboardLayout({
   const pathname = usePathname();
   const router = useRouter();
   const [storeOpen, setStoreOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState<SupportedCurrency>("USD");
   const [userInfo, setUserInfo] = useState<UserContextData | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -111,20 +114,42 @@ export default function DashboardLayout({
 
   return (
     <div className="flex h-screen bg-[#090d16] text-slate-100 overflow-hidden">
-      {/* Sidebar Navigation */}
-      <aside className="w-64 border-r border-slate-800/80 bg-slate-950/80 backdrop-blur-xl flex flex-col justify-between z-20">
+      {/* Mobile Sidebar Backdrop */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-sm z-30 md:hidden"
+          onClick={() => setMobileMenuOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
+      {/* Sidebar Navigation (Desktop fixed, Mobile slide-over drawer) */}
+      <aside
+        className={`fixed inset-y-0 left-0 w-64 border-r border-slate-800/80 bg-slate-950/95 backdrop-blur-xl flex flex-col justify-between z-40 transform transition-transform duration-200 ease-out md:static md:translate-x-0 md:bg-slate-950/80 ${
+          mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        }`}
+      >
         <div>
           {/* Logo Brand Header */}
-          <div className="p-6 flex items-center gap-3 border-b border-slate-800/60">
-            <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 p-0.5 shadow-lg shadow-indigo-500/30 flex items-center justify-center">
-              <div className="h-full w-full bg-slate-950 rounded-[10px] flex items-center justify-center">
-                <TrendingUp className="h-5 w-5 text-indigo-400" />
+          <div className="p-5 sm:p-6 flex items-center justify-between gap-3 border-b border-slate-800/60">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 rounded-xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-pink-500 p-0.5 shadow-lg shadow-indigo-500/30 flex items-center justify-center shrink-0">
+                <div className="h-full w-full bg-slate-950 rounded-[10px] flex items-center justify-center">
+                  <TrendingUp className="h-5 w-5 text-indigo-400" />
+                </div>
+              </div>
+              <div>
+                <span className="font-bold text-lg tracking-tight gradient-text">LedgerPulse</span>
+                <span className="block text-[10px] text-slate-500 font-mono uppercase tracking-widest">Real-Time COGS</span>
               </div>
             </div>
-            <div>
-              <span className="font-bold text-lg tracking-tight gradient-text">LedgerPulse</span>
-              <span className="block text-[10px] text-slate-500 font-mono uppercase tracking-widest">Real-Time COGS</span>
-            </div>
+            <button
+              onClick={() => setMobileMenuOpen(false)}
+              className="md:hidden p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-900"
+              aria-label="Close navigation menu"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
 
           {/* Navigation Links */}
@@ -137,13 +162,14 @@ export default function DashboardLayout({
                 <Link
                   key={item.href}
                   href={item.href}
+                  onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all duration-200 ${
                     isActive
                       ? "bg-indigo-600/15 text-indigo-400 border border-indigo-500/30 shadow-lg shadow-indigo-500/10"
                       : "text-slate-400 hover:text-slate-200 hover:bg-slate-900/60"
                   }`}
                 >
-                  <Icon className={`h-4 w-4 ${isActive ? "text-indigo-400" : "text-slate-400"}`} />
+                  <Icon className={`h-4 w-4 shrink-0 ${isActive ? "text-indigo-400" : "text-slate-400"}`} />
                   {item.name}
                 </Link>
               );
@@ -171,20 +197,28 @@ export default function DashboardLayout({
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
         {/* Top Header Navbar */}
-        <header className="h-16 border-b border-slate-800/80 bg-slate-950/40 backdrop-blur-xl px-8 flex items-center justify-between z-10">
-          {/* Active Tenant / Store & Multi-Currency Selector */}
-          <div className="relative">
+        <header className="h-16 border-b border-slate-800/80 bg-slate-950/40 backdrop-blur-xl px-4 sm:px-6 md:px-8 flex items-center justify-between gap-2 z-10">
+          {/* Mobile Menu Button + Active Tenant / Store & Multi-Currency Selector */}
+          <div className="flex items-center gap-2 min-w-0">
             <button
-              onClick={() => setStoreOpen(!storeOpen)}
-              className="flex items-center gap-2.5 px-3.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-slate-700 text-xs font-medium text-slate-200 transition-colors"
+              onClick={() => setMobileMenuOpen(true)}
+              className="md:hidden p-2 rounded-lg bg-slate-900/80 border border-slate-800 text-slate-300 hover:text-white shrink-0"
+              aria-label="Open navigation menu"
             >
-              <span className="h-2 w-2 rounded-full bg-indigo-500 shadow-sm shadow-indigo-500"></span>
-              <span>{tenantName}</span>
-              <span className="text-indigo-400 font-mono font-bold bg-indigo-500/10 px-2 py-0.5 rounded border border-indigo-500/20">
-                {currencyConfig.code} ({currencyConfig.symbol.trim()})
-              </span>
-              <ChevronDown className="h-3.5 w-3.5 text-slate-400 ml-1" />
+              <Menu className="h-5 w-5" />
             </button>
+            <div className="relative min-w-0">
+              <button
+                onClick={() => setStoreOpen(!storeOpen)}
+                className="flex items-center gap-2 px-2.5 sm:px-3.5 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800 hover:border-slate-700 text-xs font-medium text-slate-200 transition-colors max-w-full"
+              >
+                <span className="h-2 w-2 rounded-full bg-indigo-500 shadow-sm shadow-indigo-500 shrink-0"></span>
+                <span className="truncate hidden sm:inline">{tenantName}</span>
+                <span className="text-indigo-400 font-mono font-bold bg-indigo-500/10 px-1.5 sm:px-2 py-0.5 rounded border border-indigo-500/20 shrink-0">
+                  {currencyConfig.code} ({currencyConfig.symbol.trim()})
+                </span>
+                <ChevronDown className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+              </button>
 
             {/* Currency Selector Dropdown */}
             {storeOpen && (
@@ -216,10 +250,11 @@ export default function DashboardLayout({
               </div>
             )}
           </div>
+          </div>
 
           {/* User Profile & Auth Options */}
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/60 border border-slate-800/60 text-xs text-slate-400">
+          <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+            <div className="hidden lg:flex items-center gap-2 px-3 py-1 rounded-full bg-slate-900/60 border border-slate-800/60 text-xs text-slate-400">
               <ShieldCheck className="h-3.5 w-3.5 text-indigo-400" />
               Multi-Tenant Isolated
             </div>
@@ -263,7 +298,7 @@ export default function DashboardLayout({
         </header>
 
         {/* Dynamic Page Content Container */}
-        <main className="flex-1 overflow-y-auto p-8 bg-[#090d16]">
+        <main className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 bg-[#090d16]">
           {children}
         </main>
       </div>

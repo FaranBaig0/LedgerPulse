@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { CreateSubscriptionSchema } from "./billing.schema.js";
+import { CreateSubscriptionSchema, PaddleCheckoutSchema } from "./billing.schema.js";
 import { ShopifyBillingService, BILLING_PLANS, PlanTierKey } from "../../services/shopifyBilling.service.js";
 import { PaddleBillingService } from "../../services/paddleBilling.service.js";
 import { prisma } from "../../lib/prisma.js";
@@ -71,7 +71,7 @@ export class BillingController {
         return;
       }
 
-      const { planTier = "GROWTH", annual = false } = req.body;
+      const { planTier, annual } = PaddleCheckoutSchema.parse(req.body);
       const checkoutData = await PaddleBillingService.createCheckoutSession(req.context.tenantId, planTier, annual);
 
       res.status(200).json({
@@ -122,6 +122,20 @@ export class BillingController {
    */
   static async handlePaddleWebhook(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
+      const signatureHeader = req.headers["paddle-signature"] as string | undefined;
+      const isSecretConfigured = Boolean(process.env.PADDLE_WEBHOOK_SECRET?.trim());
+
+      if (isSecretConfigured || process.env.NODE_ENV === "production") {
+        const isValid = PaddleBillingService.verifyWebhookSignature(req.rawBody, signatureHeader);
+        if (!isValid) {
+          res.status(401).json({
+            error: "UNAUTHORIZED",
+            message: "Invalid Paddle webhook signature"
+          });
+          return;
+        }
+      }
+
       const eventType = req.body?.event_type || "";
       await PaddleBillingService.handleWebhookEvent(eventType, req.body);
       res.status(200).json({ success: true, message: "Webhook processed" });

@@ -288,21 +288,20 @@ export default function BillingPage() {
               key={plan.tier}
               className={`glass-card glass-card-hover p-6 rounded-3xl flex flex-col justify-between relative overflow-hidden transition-all ${
                 plan.isPopular
-                  ? "border-2 border-indigo-500 bg-indigo-950/20 shadow-2xl shadow-indigo-500/20 scale-[1.02]"
+                  ? "border-2 border-indigo-500 bg-indigo-950/20 shadow-2xl shadow-indigo-500/20 md:scale-[1.02]"
                   : "border border-slate-800"
               }`}
             >
-              {plan.isPopular && (
-                <div className="absolute top-3 right-3">
-                  <span className="px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-md">
-                    RECOMMENDED
-                  </span>
-                </div>
-              )}
-
               <div className="space-y-5">
                 {/* Header */}
-                <div>
+                <div className="flex flex-col gap-1.5">
+                  {plan.isPopular && (
+                    <div>
+                      <span className="inline-block px-2.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider bg-gradient-to-r from-indigo-500 to-purple-500 text-white shadow-md">
+                        RECOMMENDED
+                      </span>
+                    </div>
+                  )}
                   <span className="text-[11px] font-bold uppercase tracking-wider text-indigo-400 block">
                     {plan.target}
                   </span>

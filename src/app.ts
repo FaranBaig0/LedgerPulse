@@ -9,6 +9,7 @@ import productRoutes from "./modules/products/products.routes.js";
 import analyticsRoutes from "./modules/analytics/analytics.routes.js";
 import billingRoutes from "./modules/billing/billing.routes.js";
 import adspendRoutes from "./modules/integrations/adspend.routes.js";
+import emailRoutes from "./modules/email/email.routes.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 
 const app: Express = express();
@@ -43,6 +44,7 @@ app.use("/api/v1/products", productRoutes);
 app.use("/api/v1/analytics", analyticsRoutes);
 app.use("/api/v1/billing", billingRoutes);
 app.use("/api/v1/adspend", adspendRoutes);
+app.use("/api/v1/email", emailRoutes);
 
 // Global Error Handler
 app.use(errorHandler);

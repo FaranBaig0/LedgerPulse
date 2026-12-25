@@ -1,5 +1,23 @@
 import { Redis, RedisOptions } from "ioredis";
+import { Redis as UpstashRedis } from "@upstash/redis";
 import { redisConnectionOptions } from "../queues/queue.config.js";
+
+/**
+ * Upstash REST Redis client (used when UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN are set).
+ */
+export const upstashRedis: UpstashRedis | null =
+  process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN
+    ? UpstashRedis.fromEnv()
+    : null;
+
+export function getUpstashRedis(): UpstashRedis {
+  if (!upstashRedis) {
+    throw new Error(
+      "Upstash Redis is not configured. Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in .env."
+    );
+  }
+  return upstashRedis;
+}
 
 let redisClient: Redis | null = null;
 const inMemoryStore = new Map<string, { value: string; expiresAt: number }>();

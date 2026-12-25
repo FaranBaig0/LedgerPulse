@@ -62,14 +62,26 @@ export default function ProductsPage() {
     setError(null);
     try {
       const token = typeof window !== "undefined" ? localStorage.getItem("token") : null;
+      if (!token) {
+        setProducts([]);
+        setError("Please sign in to view and manage your product catalog.");
+        return;
+      }
+
       const response = await fetch(apiUrl("/api/v1/products"), {
         headers: {
-          Authorization: token ? `Bearer ${token}` : ""
+          Authorization: `Bearer ${token}`
         }
       });
 
+      if (response.status === 401) {
+        setProducts([]);
+        setError("Your session has expired. Please sign in again.");
+        return;
+      }
+
       if (!response.ok) {
-        throw new Error("Failed to fetch products. Please ensure you are logged in.");
+        throw new Error("Failed to fetch products. Please try again.");
       }
 
       const json = await response.json();
@@ -77,7 +89,9 @@ export default function ProductsPage() {
         setProducts(json.data);
       }
     } catch (err: unknown) {
-      if (err instanceof Error) {
+      if (err instanceof TypeError) {
+        setError("Unable to reach the backend server. Please verify the API is online and try again.");
+      } else if (err instanceof Error) {
         setError(err.message);
       }
     } finally {

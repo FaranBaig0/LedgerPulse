@@ -300,7 +300,7 @@ export default function AnalyticsDashboardPage() {
               Daily Revenue vs True Net Profit ({currency})
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
-              Continuous rollup aggregated at $O(1)$ directly from precomputed daily metrics.
+              Continuous rollup aggregated in constant time directly from precomputed daily metrics.
             </p>
           </div>
 
